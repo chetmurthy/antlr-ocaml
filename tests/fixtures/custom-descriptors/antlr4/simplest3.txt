@@ -2,7 +2,7 @@
 Parser
 
 [grammar]
-grammar simplest2;
+grammar simplest3;
 
 top : (a | b) EOF ;
 a : 'a' ;

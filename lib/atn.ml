@@ -1143,6 +1143,11 @@ module Full = struct
       interp.token_literal_names.(c)
     else None
 
+  let token_type_to_symbolic_name (interp, atn) c =
+    if c >= 0 && c < Array.length interp.Raw.token_symbolic_names then
+      interp.token_symbolic_names.(c)
+    else None
+
 end
 
 module Printer = struct
@@ -1179,7 +1184,7 @@ module Printer = struct
     if c < _MIN_CHAR_VALUE || c > _MAX_CHAR_VALUE then
       "<INVALID>"
     else if 0x00 <= c && c <= 0xff && Char.Ascii.is_print (Char.chr c) then
-      Fmt.(str "'%c'" (Char.chr c))
+      Fmt.(str "'%s'"  (Char.escaped (Char.chr c)))
     else Fmt.(str "'%a'" Dump.uchar (Uchar.of_int c))      
 
   let getTokenDisplayName g c =
@@ -1190,9 +1195,14 @@ module Printer = struct
       "EOF"
     else if c = Token._INVALID_TYPE then
       "<INVALID>"
-    else match Full.token_type_to_literal_name g c with
-           Some n -> "'"^n^"'"
-         | None -> string_of_int c
+    else match (Full.token_type_to_literal_name g c, Full.token_type_to_symbolic_name g c) with
+           (Some n, None) -> "'"^n^"'"
+         | (None, Some n) -> n
+         | (Some n1, Some n2) ->
+            Fmt.(pf stderr "WARNING: getTokenDisplayName: %d maps to both literal ('%s') and symbolic (%s) names"
+                   c n1 n2) ;
+            "'"^n1^"'"
+         | (None, None) -> string_of_int c
 
   let visitString (_,atn as g) s =
     let st = State.get_state atn.states s in
@@ -1200,7 +1210,18 @@ module Printer = struct
            dump_state_id s
            (List.length st.transitions)
          (list ~sep:(const string " ") string)
-         (st.transitions |> List.map (fun t -> (getStateString g (State.get_state atn.states (Edge.target t))))))
+         (st.transitions |> List.map (fun t ->
+                                let target =
+                                  begin
+                                    match t with
+                                      Edge.RuleTransition {followState} ->
+                                       followState
+                                    | _ ->
+                                       Edge.target t
+                                  end
+                                in
+                                (getStateString g (State.get_state atn.states target))
+    )))
 
   let asString (interp, atn as g) startState =
     let is_lexer =
@@ -1226,7 +1247,13 @@ module Printer = struct
       Fmt.(pf stdout "%s@." (visitString g s)) ;
       st.transitions
       |> List.iter (fun t ->
-             work_add (Edge.target t) ;
+             begin
+               match t with
+                 Edge.RuleTransition {followState} ->
+                  work_add followState
+               | _ ->
+                  work_add (Edge.target t)
+             end ;
              match t with
                EpsilonTransition _ ->
                Buffer.add_string buf
