@@ -38,3 +38,26 @@ let addOne n t =
 
 let contains l n =
   List.exists (fun r -> Range.contains r n) l.intervals
+
+
+let uchar_pp pps uc =
+  Fmt.(pf pps "%s" (Util.string_of_uchars [uc]))
+
+let range_pp ?(elemAreChar=false) pps r =
+  let open Range in
+  match (r.start+1 = r.stop, elemAreChar) with
+    (true, _) when r.start = -1 -> Fmt.(pf pps "<EOF>")
+  | (true, true) ->
+     Fmt.(pf pps "'%a'" uchar_pp (Uchar.of_int r.start))
+  | (true, false) ->
+     Fmt.(pf pps "%d" r.start)
+  | (false, true) ->
+    Fmt.(pf pps "'%a'..'%a'" uchar_pp (Uchar.of_int r.start) uchar_pp (Uchar.of_int (r.stop-1)))
+  | (false, false) ->
+    Fmt.(pf pps "%d..%d" r.start (r.stop-1))
+
+let toString ?(elemAreChar=false) {intervals=l} =
+  match l with
+    [] -> "{}"
+  | [x] -> Fmt.(str "%a" (range_pp ~elemAreChar) x)
+  | _ -> Fmt.(str "{%a}" (list ~sep:(const string ", ") (range_pp ~elemAreChar)) l)

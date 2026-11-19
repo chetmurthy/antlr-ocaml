@@ -3,6 +3,7 @@
 open Pa_ppx_base
 open Ppxutil
 open Pa_ppx_utils.Std
+open Pa_ppx_utils.Coll
 open Interp
 open Util
 
@@ -14,6 +15,8 @@ let readBool = parser [< 'n >] -> n<>0
 
 let _INVALID_ALT_NUMBER = 0
 let _SERIALIZED_VERSION = 4
+let _MIN_CHAR_VALUE = 0x0000
+let _MAX_CHAR_VALUE = 0x10FFFF
 
 type state_id = [%import: Types.state_id]
 [@@deriving yojson,located_yojson, show]
@@ -336,6 +339,24 @@ let target = function
 | WildcardTransition {_target} -> _target
 | PrecedencePredicateTransition { _target } -> _target
 
+let toString = function
+    ActionTransition { ruleIndex ; actionIndex } ->
+    Fmt.(str "action_%d:%d" ruleIndex actionIndex)
+
+  | RangeTransition { start ; stop } ->
+     Fmt.(str "'%s'..'%s'"
+            Util.(string_of_uchar (Uchar.of_int start))
+            Util.(string_of_uchar (Uchar.of_int stop)))
+
+  | WildcardTransition _ -> "."
+
+  | SetTransition { set } ->
+     IntervalSet.toString set
+
+  | NotSetTransition { set } ->
+     Fmt.(str "~%s" (IntervalSet.toString set))
+
+  | t -> Fmt.(failwithf "Edge.toString: unimplemented at %a" pp t)
 end
 
 module State = struct
@@ -528,7 +549,7 @@ let dump_atn_type_t pps t =
   let n = match t with LEXER -> 0 | PARSER -> 1 in
   Fmt.(pf pps "<ATNType.%a: %d>" pp_atn_type_t t n)
 
-type t = {
+type atn_t = {
     grammarType : atn_type_t
   ; maxTokenType : int
   ; states : State.states_t
@@ -541,6 +562,8 @@ type t = {
   ; lexerActions : LexerAction.t array option
   }
 [@@deriving yojson,located_yojson, show]
+
+type t = atn_t [@@deriving yojson,located_yojson, show]
 
 let dump pps atn =
   Fmt.(pf pps {|grammarType: %a@.|} dump_atn_type_t atn.grammarType)
@@ -764,8 +787,6 @@ let readSets strm =
   let l = plistn readSet m strm in
   Array.of_list l
 
-
-let Token._EOF = -1
 
 let edgeFactory ~bp ty src trg arg1 arg2 arg3 sets : Edge.t option =
   let target = trg in
@@ -1094,4 +1115,171 @@ let deser ?(verify=true) interp =
   let strm = Stream.of_list interp.Raw.atn in
   let atn = deser1 strm in
   if verify then verifyATN atn ;
+  if Array.length atn.modeToStartState <> List.length interp.mode_names then
+    Fmt.(failwithf "Atn.deser: mode array lengths did not match (modeToStartState) %d <> (mode_names) %d"
+           (Array.length atn.modeToStartState) (List.length interp.mode_names)) ;
+  if Array.length atn.ruleToStartState <> Array.length interp.rule_names then
+    Fmt.(failwithf "Atn.deser: rule array lengths did not match (ruleToStartState) %d <> (rule_names) %d"
+           (Array.length atn.ruleToStartState) (Array.length interp.rule_names)) ;
   atn
+
+module Full = struct
+  type t = Interp.Raw.t * atn_t
+
+  let mode_name_to_start_state (interp,atn) mode_name =
+    let m = combine interp.Raw.mode_names (Array.to_list atn.modeToStartState) in
+    match List.assoc_opt mode_name m with
+      Some st -> st
+    | None -> Fmt.(failwithf "mode_name_to_start_state: mode %s not found" mode_name)
+
+  let rule_name_to_start_state (interp,atn) rule_name =
+    let m = combine (Array.to_list interp.Raw.rule_names) (Array.to_list atn.ruleToStartState) in
+    match List.assoc_opt rule_name m with
+      Some st -> st
+    | None -> Fmt.(failwithf "rule_name_to_start_state: rule %s not found" rule_name)
+
+  let token_type_to_literal_name (interp, atn) c =
+    if c >= 0 && c < Array.length interp.Raw.token_literal_names then
+      interp.token_literal_names.(c)
+    else None
+
+end
+
+module Printer = struct
+  open Interp
+  open State
+
+
+  let getRuleName (g : Full.t) ruleIndex =
+    let open Raw in
+    let (raw, _) = g in
+    raw.rule_names.(ruleIndex)
+
+  let getStateString g st =
+    let n = State.int_of_id st.stateNumber in
+    match st.node with
+      StarBlockStartState _ -> Fmt.(str "StarBlockStart_%d" n)
+    | PlusBlockStartState _ -> Fmt.(str "PlusBlockStart_%d" n)
+    | (BasicBlockStartState _
+       | PlusBlockStartState _
+      | StarBlockStartState _) -> Fmt.(str "BlockStart_%d" n)
+
+    | BlockEndState _ -> Fmt.(str "BlockEnd_%d" n)
+    | RuleStartState _ -> Fmt.(str "RuleStart_%s_%d" (getRuleName g st.ruleIndex) n)
+    | RuleStopState _ -> Fmt.(str "RuleStop_%s_%d" (getRuleName g st.ruleIndex) n)
+    | PlusLoopbackState _ -> Fmt.(str "PlusLoopBack_%d" n)
+    | StarLoopbackState _ -> Fmt.(str "StarLoopBack_%d" n)
+    | StarLoopEntryState _ -> Fmt.(str "StarLoopEntry_%d" n)
+    | TokensStartState _ -> Fmt.(str "TSS%d" n)
+    | LoopEndState _ -> Fmt.(str "LES%d" n)
+    | BasicState -> Fmt.(str "BS%d" n)
+    | _ -> Fmt.(str "s%d" n)
+
+  let getANTLRCharLiteralForChar c =
+    if c < _MIN_CHAR_VALUE || c > _MAX_CHAR_VALUE then
+      "<INVALID>"
+    else if 0x00 <= c && c <= 0xff && Char.Ascii.is_print (Char.chr c) then
+      Fmt.(str "'%c'" (Char.chr c))
+    else Fmt.(str "'%a'" Dump.uchar (Uchar.of_int c))      
+
+  let getTokenDisplayName g c =
+    let (interp, atn) = g in
+    if atn.grammarType = LEXER then
+      getANTLRCharLiteralForChar c
+    else if c = Token._EOF then
+      "EOF"
+    else if c = Token._INVALID_TYPE then
+      "<INVALID>"
+    else match Full.token_type_to_literal_name g c with
+           Some n -> "'"^n^"'"
+         | None -> string_of_int c
+
+  let visitString (_,atn as g) s =
+    let st = State.get_state atn.states s in
+    Fmt.(str "visit %a; edges=%d [%a]"
+           dump_state_id s
+           (List.length st.transitions)
+         (list ~sep:(const string " ") string)
+         (st.transitions |> List.map (fun t -> (getStateString g (State.get_state atn.states (Edge.target t))))))
+
+  let asString (interp, atn as g) startState =
+    let is_lexer =
+      match atn.grammarType with
+        LEXER -> true | PARSER -> false in
+    let marked = MHS.mk 23 in
+    let work = ref [] in
+    let buf = Buffer.create 23 in
+    let work_remove () =
+      match !work with
+        [] -> failwith "no more work"
+      | h::t -> work := t ; h in
+    let work_isempty () = !work = [] in
+    let work_add x =
+      work := !work @ [x] in
+ 
+    work_add startState ;
+    while not (work_isempty()) do
+      let s = work_remove() in
+      if MHS.mem s marked then () else begin
+      MHS.add s marked ;
+      let st = State.get_state atn.states s in
+      Fmt.(pf stdout "%s@." (visitString g s)) ;
+      st.transitions
+      |> List.iter (fun t ->
+             work_add (Edge.target t) ;
+             match t with
+               EpsilonTransition _ ->
+               Buffer.add_string buf
+                 Fmt.(str "%s->%s\n" (getStateString g st) (getStateString g (State.get_state atn.states (Edge.target t))))
+             | RuleTransition {ruleIndex} ->
+               Buffer.add_string buf
+                Fmt.(str "%s-%s->%s\n"
+                       (getStateString g st)
+                       (getRuleName g ruleIndex)
+                       (getStateString g (State.get_state atn.states (Edge.target t))))
+             | ActionTransition _ ->
+               Buffer.add_string buf
+                Fmt.(str "%s-%s->%s\n"
+                       (getStateString g st)
+                       (Edge.toString t)
+                       (getStateString g (State.get_state atn.states (Edge.target t))))
+             | SetTransition {set} | NotSetTransition {set} ->
+                let is_notset =
+                  match t with
+                    SetTransition _ -> false
+                  | NotSetTransition _ -> true
+                  | _ -> assert false in
+                if is_lexer then
+                  Buffer.add_string buf
+                    Fmt.(str "%s-%s%s->%s\n"
+                           (getStateString g st)
+                           (if is_notset then "~" else "")
+                           (Edge.toString t)
+                           (getStateString g (State.get_state atn.states (Edge.target t))))
+                else
+                  Buffer.add_string buf
+                    Fmt.(str "%s-%s%s->%s\n"
+                           (getStateString g st)
+                           (if is_notset then "~" else "")
+                           (IntervalSet.toString set)
+                           (getStateString g (State.get_state atn.states (Edge.target t))))
+
+             | AtomTransition {label_} ->
+                let label = getTokenDisplayName g label_ in
+               Buffer.add_string buf
+                 Fmt.(str "%s-%s->%s\n"
+                        (getStateString g st)
+                        label
+                        (getStateString g (State.get_state atn.states (Edge.target t))))
+             | _ ->
+               Buffer.add_string buf
+                 Fmt.(str "%s-%s->%s\n"
+                        (getStateString g st)
+                        (Edge.toString t)
+                        (getStateString g (State.get_state atn.states (Edge.target t))))
+           )
+      end
+    done ;
+    Buffer.contents buf
+
+end

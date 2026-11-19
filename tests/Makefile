@@ -13,7 +13,7 @@ ML= \
 	antlrtest_test.ml antlrtest_util.ml deserialize_jsonlog.ml \
 	replay_util.ml parser_test.ml grammar_tools_test.ml \
 	st4syntax_test.ml st4internals_test.ml st4eval_test.ml st4_util.ml \
-	location_handling_test.ml \
+	location_handling_test.ml tool_test.ml \
 	testmatrix.ml
 
 ALLSRC=$(ML)
@@ -24,7 +24,7 @@ EXE=lib_test.exe antlr_test.exe atn_util.exe mimick_test.exe \
 	deserialize_jsonlog.exe replay_util.exe \
 	parser_test.exe grammar_tools_test.exe \
 	st4syntax_test.exe st4internals_test.exe st4eval_test.exe st4_util.exe \
-	location_handling_test.exe \
+	location_handling_test.exe tool_test.exe \
 	testmatrix.exe
 
 TESTML=$(shell ls *_test.ml)
@@ -113,7 +113,11 @@ DTEST = $(DTEST_antlr4) $(DTEST_LexerExec)
 DTEST := \
 	fixtures/descriptors/LexerExec/CharSet.txt \
 	fixtures/descriptors/ParserExec/Basic.txt \
+	fixtures/custom-descriptors/antlr4/Mode2.txt \
 	fixtures/custom-descriptors/antlr4/sexp1.txt \
+	fixtures/custom-descriptors/antlr4/simplest.txt \
+	fixtures/custom-descriptors/antlr4/simplest2.txt \
+	fixtures/custom-descriptors/antlr4/simplest3.txt \
 	fixtures/custom-descriptors/antlr4/choice0.txt \
 	fixtures/custom-descriptors/antlr4/choice1.txt \
 	fixtures/custom-descriptors/antlr4/star1.txt \

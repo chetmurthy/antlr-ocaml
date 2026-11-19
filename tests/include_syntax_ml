@@ -101,34 +101,14 @@ open ST4 ;;
 #require "antlrtest" ;;
 open Antlrtest ;;
 
-open Camlp5_adapter ;;
 
-#load "st4_util.cmo";;
-open St4_util ;;
-#load "st4syntax_test.cmo";;
-open St4syntax_test ;;
-#load "st4eval_test.cmo";;
-open St4eval_test ;;
-#load "antlrtest_test.cmo";;
-open Antlrtest_test ;;
-#load "location_handling_test.cmo";;
-open Location_handling_test ;;
-
-#load "st4internals_test.cmo";;
-open St4internals_test ;;
-
-#load "antlrtest_util.cmo";;
-open Antlrtest_util ;;
-open ST4.Api ;;
-
-(*
-#trace Eval.Intern.template_def ;;
-#trace STPa.Template.of_located_string;;
-
-Group.load (GLC.mk FC.mt) (Fpath.v "/home/chet/Hack/Antlr/src/antlr4/runtime-testsuite/resources/org/antlr/v4/test/runtime/templates/Cpp.test.stg");;
- *)
-
-
+let raw = "_generated/antlr4/simplest2/Parser.interp"
+    |> Fpath.v
+    |>  Bos.OS.File.read
+    |> Result.get_ok
+    |> Interp_syntax.read_raw ;;
+let atn = Atn.deser raw ;;
+Fmt.(pf stdout "%a@." Atn.dump atn) ;;
 
 (*
 ;;; Local Variables: ***

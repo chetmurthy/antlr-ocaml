@@ -12,6 +12,7 @@ ADJUST=$(TOP)/tests/tools/adjust-dfa
 TESTBASEDIR=$(TOP)/tests/fixtures/test-base-files
 PERTESTDIR=$(TOP)/tests/fixtures/pertest-files/<testName>
 REPLAYTEST=$(TOP)/tests/replay_util.opt
+ATNUTIL=$(TOP)/tests/atn_util.opt
 LIBDIR=.
 LIBARG=-lib $(LIBDIR)
 RUNNER=$(TOP)/tests/tools/dtest-runner
@@ -50,7 +51,10 @@ python-prepare:: gen-python/<lexerName>.py<\\>
 	$(NOVERBOSE) $(ADJUST) gen-python/<lexerName>.py
 	$(NOVERBOSE) cp gen-python/<grammarName>.interp Lexer.interp
 <endif>
-
+	$(NOVERBOSE) $(ATNUTIL) print-lexer-atn Lexer.interp > Lexer.printed-lexer-atn
+<if(parserStartRuleName)><\\>
+	$(NOVERBOSE) $(ATNUTIL) print-parser-atn Parser.interp <parserStartRuleName> > Parser.printed-atn
+<endif>
 update-pertest::
 	$(NOVERBOSE) cp $(TESTBASEDIR)/* .
 	$(NOVERBOSE) if [ -d $(PERTESTDIR) ]; then cp -r $(PERTESTDIR)/. .; fi
@@ -79,7 +83,11 @@ VISITOR=-visitor
 <endif>
 gen-python/<lexerName>.py: <grammarNames:{ n | gen-python/<n>.g4 }>
 	$(NOVERBOSE) (cd gen-python && $(ANTLR4) $(VISITOR) $(LIBARG) -Dlanguage=Python3 <grammarName>.g4)
-	$(NOVERBOSE) (cd gen-python && $(ANTLR4) $(VISITOR) $(LIBARG) -Dlanguage=Python3 -print-atn <grammarName>.g4 > <grammarName>.printed-atn.NEW && mv <grammarName>.printed-atn.NEW  <grammarName>.printed-atn )
+	$(NOVERBOSE) (cd gen-python && $(ANTLR4) $(VISITOR) $(LIBARG) -Dlanguage=Python3 -print-lexer-atn <grammarName>.g4 > <grammarName>.printed-lexer-atn.NEW && mv <grammarName>.printed-lexer-atn.NEW  <grammarName>.printed-lexer-atn )
+<if(parserStartRuleName)><\\>
+	$(NOVERBOSE) (cd gen-python && $(ANTLR4) $(VISITOR) $(LIBARG) -Dlanguage=Python3 -print-atn <parserStartRuleName> <grammarName>.g4 > <grammarName>.printed-atn.NEW && mv <grammarName>.printed-atn.NEW  <grammarName>.printed-atn )
+<endif><\\>
+	$(NOVERBOSE) (cd gen-python && $(ANTLR4) $(VISITOR) $(LIBARG) -Dlanguage=Python3 -atn <grammarName>.g4 )
 
 <grammarNames:{ n |gen-python/<n>.g4: raw/<n>.g4
 	$(NOVERBOSE) mkdir -p gen-python
@@ -106,10 +114,10 @@ CPPTESTSTG=/home/chet/Hack/Antlr/src/antlr4/runtime-testsuite/resources/org/antl
 }>
 
 l.ml: <grammarNames:{ n | gen-ocaml/<n>.g4 }>
-	$(NOVERBOSE) $(TOP)/tests/atn_util.opt emit-ocaml-lexer -i Lexer.interp --grammar-lib . --constants-module L_constants gen-ocaml/<grammarName>.g4 > l.ml.NEW && mv l.ml.NEW l.ml
+	$(NOVERBOSE) $(ATNUTIL) emit-ocaml-lexer -i Lexer.interp --grammar-lib . --constants-module L_constants gen-ocaml/<grammarName>.g4 > l.ml.NEW && mv l.ml.NEW l.ml
 
 l_constants.ml:
-	$(NOVERBOSE) $(TOP)/tests/atn_util.opt emit-ocaml-constants Lexer.interp > l_constants.ml.NEW && mv l_constants.ml.NEW l_constants.ml
+	$(NOVERBOSE) $(ATNUTIL) emit-ocaml-constants Lexer.interp > l_constants.ml.NEW && mv l_constants.ml.NEW l_constants.ml
 
 python-test:: gen-python/<lexerName>.py
 	$(NOVERBOSE) env TOP=$(TOP) PYTHONPATH=$(WD)/gen-python:$(PYTHONPATH) $(RUNNER) run $(VERBOSE) $(SHOWARGS)
@@ -155,35 +163,43 @@ deserialize-python::
 <endif>
 
 deserialize-ocaml-json::
-	$(TOP)/tests/atn_util.opt dump --json gen-python/<lexerName>.interp<\\>
+	$(ATNUTIL) dump --json gen-python/<lexerName>.interp<\\>
 <if(parserName)>
-	$(TOP)/tests/atn_util.opt dump --json gen-python/<grammarName>.interp
+	$(ATNUTIL) dump --json gen-python/<grammarName>.interp
 <endif>
 
 deserialize-ocaml::
-	$(TOP)/tests/atn_util.opt dump gen-python/<lexerName>.interp<\\>
+	$(ATNUTIL) dump gen-python/<lexerName>.interp<\\>
 <if(parserName)>
-	$(TOP)/tests/atn_util.opt dump gen-python/<grammarName>.interp
+	$(ATNUTIL) dump gen-python/<grammarName>.interp
 <endif>
 
 compare-atns:: gen-python/<lexerName>.py
 	$(NOVERBOSE) rm -f json.log
 	$(NOVERBOSE) diff -bBwi -u10 \
 	\<( env PYTHONPATH=$(PYTHONPATH) python3 $(TOP)/tests/deserialize_test.py gen-python/<grammarName>.interp | jq '.' ) \
-	\<( $(TOP)/tests/atn_util.opt dump --json gen-python/<grammarName>.interp | jq '.' )
+	\<( $(ATNUTIL) dump --json gen-python/<grammarName>.interp | jq '.' )
 	$(NOVERBOSE) mv json.log lexer-atn-json.log<\\>
 <if(parserName)>
 	$(NOVERBOSE) diff -bBwi -u10 \
 	\<( env PYTHONPATH=$(PYTHONPATH) python3 $(TOP)/tests/deserialize_test.py gen-python/<lexerName>.interp | jq '.' ) \
-	\<( $(TOP)/tests/atn_util.opt dump --json gen-python/<lexerName>.interp | jq '.' )
+	\<( $(ATNUTIL) dump --json gen-python/<lexerName>.interp | jq '.' )
+<endif>
+	$(NOVERBOSE) diff -bBwiu -u10 \
+	gen-python/<grammarName>.printed-lexer-atn \
+	Lexer.printed-lexer-atn || true<\\>
+<if(parserName)>
+	$(NOVERBOSE) diff -bBwiu -u10 \
+	gen-python/<grammarName>.printed-atn \
+	Parser.printed-atn || true
 <endif>
 
 visualize-lexer: gen-python/<lexerName>.interp
-	xdot \<( $(TOP)/tests/atn_util.opt graph --with-rule-index --xdot gen-python/<lexerName>.interp )
+	xdot \<( $(ATNUTIL) graph --with-rule-index --xdot gen-python/<lexerName>.interp )
 
 <if(parserName)>
 visualize-parser: gen-python/<grammarName>.interp
-	xdot \<( $(TOP)/tests/atn_util.opt graph --with-rule-index --xdot gen-python/<grammarName>.interp )
+	xdot \<( $(ATNUTIL) graph --with-rule-index --xdot gen-python/<grammarName>.interp )
 <endif>
 
 .SECONDARY:

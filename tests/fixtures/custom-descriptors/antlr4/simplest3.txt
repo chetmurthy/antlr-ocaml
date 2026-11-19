@@ -1,0 +1,19 @@
+[type]
+Parser
+
+[grammar]
+grammar simplest2;
+
+top : (a | b) EOF ;
+a : 'a' ;
+b : 'b' ;
+
+[start]
+top
+
+[input]
+"""a"""
+[output]
+[output type=lexer-only-named-types]
+[@0,0:0='a',<T__0>,channel=0,1:0]
+[@1,1:0='<EOF>',<EOF>,channel=0,1:1]

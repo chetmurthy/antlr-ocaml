@@ -335,10 +335,89 @@ let with_rule_index =
   Cmdliner.Cmd.Exit.ok
 end
 
+module PrintLexerATN = struct
+let print_lexer_atn file =
+  let open Atn in
+  let raw =
+    file
+    |> Fpath.v
+    |>  Bos.OS.File.read
+    |> Result.get_ok
+    |> Interp_syntax.read_raw in
+  let atn = Atn.deser ~verify:false raw in
+  let g = (raw, atn) in
+  atn.modeToStartState
+  |> Array.iteri (fun i st ->
+         let mode_name = List.nth raw.mode_names i in
+         let txt = Printer.asString g st in
+         Fmt.(pf stdout "==== %s ====\n%s@." mode_name txt)
+       )
+
+let cmd =
+let file =
+  let docv = "The Lexer ATN to print." in
+  let absent = "absent." in
+  Arg.(required & pos 0 (some string) None & info [] ~absent ~docv) in
+
+  let doc = "print a lexer ATN" in
+  let man = [
+    `S Manpage.s_bugs;
+    `P "Email bug reports to <bugs@example.org>." ]
+  in
+  Cmd.make (Cmd.info "print-lexer-atn" ~version:"%%VERSION%%" ~doc ~man) @@
+  let+ file in
+  print_lexer_atn file ;
+  Cmdliner.Cmd.Exit.ok
+end
+
+module PrintParserATN = struct
+let print_parser_atn file entrypoint =
+  let open Atn in
+  let raw =
+    file
+    |> Fpath.v
+    |>  Bos.OS.File.read
+    |> Result.get_ok
+    |> Interp_syntax.read_raw in
+  let atn = Atn.deser ~verify:false raw in
+  let g = (raw, atn) in
+  let st = Full.rule_name_to_start_state (raw, atn) entrypoint in
+  let txt = Printer.asString g st in
+  Fmt.(pf stdout "%s@." txt)
+
+let cmd =
+let file =
+  let docv = "The Parser ATN to print." in
+  let absent = "absent." in
+  Arg.(required & pos 0 (some string) None & info [] ~absent ~docv) in
+
+let entrypoint =
+  let docv = "The entrypoint to print." in
+  let absent = "absent." in
+  Arg.(required & pos 1 (some string) None & info [] ~absent ~docv) in
+
+  let doc = "print a Parser ATN" in
+  let man = [
+    `S Manpage.s_bugs;
+    `P "Email bug reports to <bugs@example.org>." ]
+  in
+  Cmd.make (Cmd.info "print-parser-atn" ~version:"%%VERSION%%" ~doc ~man) @@
+  let+ file and+ entrypoint in
+  print_parser_atn file entrypoint ;
+  Cmdliner.Cmd.Exit.ok
+end
+
 let cmd =
   let doc = "The tool synopsis is TODO" in
   Cmd.group (Cmd.info "TODO" ~version:"%%VERSION%%" ~doc) @@
-  [EmitATN.cmd; EmitLexer.cmd; EmitConstants.cmd; Dump.cmd; Graph.cmd]
+  [EmitATN.cmd
+  ; EmitLexer.cmd
+  ; EmitConstants.cmd
+  ; Dump.cmd
+  ; Graph.cmd
+  ; PrintLexerATN.cmd
+  ; PrintParserATN.cmd
+  ]
 
 let main () = Cmd.eval' cmd
 let () = if !Sys.interactive then () else exit (main ())
