@@ -1,0 +1,10 @@
+[type]
+Parser
+
+[grammar]
+grammar P;
+a : A | B ;
+A : ('a'|'b') ;
+B : ('a'|'b') ;
+[start]
+"""a"""

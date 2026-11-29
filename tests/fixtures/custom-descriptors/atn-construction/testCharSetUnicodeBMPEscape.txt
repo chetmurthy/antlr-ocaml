@@ -1,0 +1,6 @@
+[type]
+Lexer
+
+[grammar]
+lexer grammar P;
+A : [\uABCD] ;
