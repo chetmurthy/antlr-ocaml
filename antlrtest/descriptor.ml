@@ -142,7 +142,7 @@ type t = {
   ; filename : string
   ; testname : string
   ; flags : flags_t
-o  ; startRule : string option
+  ; startRule : string option
   }
 
 let stanza_opt d name =
