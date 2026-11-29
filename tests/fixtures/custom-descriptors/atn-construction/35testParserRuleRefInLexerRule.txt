@@ -1,0 +1,11 @@
+[type]
+Parser
+
+[grammar]
+grammar P;
+a : A;
+A : a;
+[start]
+"""a"""
+[skip]
+Python3

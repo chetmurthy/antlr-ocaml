@@ -359,6 +359,8 @@ let toString = function
   | PredicateTransition { ruleIndex ; predIndex } ->
      Fmt.(str "pred_%d:%d" ruleIndex predIndex)
 
+  | PrecedencePredicateTransition _ -> ">= p"
+
   | t -> Fmt.(failwithf "Edge.toString: unimplemented at %a" pp t)
 end
 
