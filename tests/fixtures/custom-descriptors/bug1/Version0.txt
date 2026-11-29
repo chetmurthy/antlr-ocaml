@@ -1,0 +1,17 @@
+[type]
+Lexer
+
+[grammar]
+lexer grammar M;
+A : 'a' B {<writeln("\"M.A\"")>} ;
+WS : (' '|'\n') -> skip ;
+B : 'b' {<writeln("\"S.B\"")>} ;
+
+[input]
+ab
+
+[output]
+M.A
+[@0,0:1='ab',<1>,1:0]
+[@1,2:1='<EOF>',<-1>,1:2]
+

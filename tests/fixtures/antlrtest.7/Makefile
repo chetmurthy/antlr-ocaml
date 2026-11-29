@@ -63,14 +63,18 @@ compare::
 	$(NOVERBOSE) env TOP=$(TOP) PYTHONPATH=$(PYTHONPATH) $(RUNNER) compare $(VERBOSE)
 
 all-tests::
+<if(input || output || errors)>
 	$(NOVERBOSE) $(MAKE) {python,ocaml}-test{,-named-output} || true
 <namedTests:{ n |<\t>$(NOVERBOSE) $(MAKE) NAME=<n> named-{python,ocaml\}-test{,-named-output\} || true
 }>
+<endif>
 
 all-python-tests::
+<if(input || output || errors)>
 	$(NOVERBOSE) $(MAKE) python-test{,-named-output} || true
 <namedTests:{ n |<\t>$(NOVERBOSE) $(MAKE) NAME=<n> named-{python,ocaml\}-test{,-named-output\} || true
 }>
+<endif>
 
 save-json-log: json.log
 	cp json.log json.log.SAVED

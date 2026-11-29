@@ -59,5 +59,5 @@ let range_pp ?(elemAreChar=false) pps r =
 let toString ?(elemAreChar=false) {intervals=l} =
   match l with
     [] -> "{}"
-  | [x] -> Fmt.(str "%a" (range_pp ~elemAreChar) x)
+  | [x] when x.Range.start+1 = x.Range.stop -> Fmt.(str "%d" x.Range.start)
   | _ -> Fmt.(str "{%a}" (list ~sep:(const string ", ") (range_pp ~elemAreChar)) l)

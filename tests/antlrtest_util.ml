@@ -13,6 +13,14 @@ Exec.file_init ~dfast_cache:caches.dfast ~acs_cache:caches.acs ~ac_cache:caches.
 
 open ST4.Api
 
+let add_input_output_error d name env =
+  let open Antlrtest in
+  let module D = Descriptor in
+  let l = (D.stanza_all d name) in
+  match l with
+    [] -> env
+  | _ -> (name, List.map (fun (_,(_,txt)) -> txt) l)::env
+
 let generate_antlrtest ~debug ~helperfile ~destroot ~testname ~templatedir file =
   let open Antlrtest in
   if templatedir = "" then
@@ -48,6 +56,10 @@ let generate_antlrtest ~debug ~helperfile ~destroot ~testname ~templatedir file 
     |> List.stable_sort Stdlib.compare
   in
   let st4simple_env = ("namedTests", named_tests)::st4simple_env in
+
+  let st4simple_env = add_input_output_error d "input" st4simple_env in
+  let st4simple_env = add_input_output_error d "output" st4simple_env in
+  let st4simple_env = add_input_output_error d "error" st4simple_env in
 
   if [%match {|python3|} / s i pcre2 pred] (match D.stanza_opt d "skip" with None -> "" | Some (_,(_, s)) -> s) then
     Fmt.(pf stderr "SKIP %s@." file)

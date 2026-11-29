@@ -45,8 +45,9 @@ Exec.file_init ~dfast_cache:caches.dfast ~acs_cache:caches.acs ~ac_cache:caches.
 let pp_fully_ploc_t pps (loc : Ploc.t) =
   let intloc = Ploc.Internal.of_t loc in
  Fmt.(pf pps "#<:loc< %a>>" Util.PlocInternal.pp intloc) ;;
+(*
 #install_printer pp_fully_ploc_t ;;
-
+ *)
 #install_printer Fpath.pp ;;
 
 let pp_token_stream strm =
@@ -91,24 +92,11 @@ l |> List.iter (fun s ->
 
 #require "ST4" ;;
 open ST4 ;;
-(*
-#trace Camlp5_adapter.STG.pattern_of_token ;;
-
-#trace Pa_stg.check_id_tmplassign_f ;;
-#trace Pa_stg.check_id_lparen_f ;;
- *)
 
 #require "antlrtest" ;;
 open Antlrtest ;;
 
-
-let raw = "_generated/antlr4/simplest2/Parser.interp"
-    |> Fpath.v
-    |>  Bos.OS.File.read
-    |> Result.get_ok
-    |> Interp_syntax.read_raw ;;
-let atn = Atn.deser raw ;;
-Fmt.(pf stdout "%a@." Atn.dump atn) ;;
+#require "parse_antlrv4";;
 
 (*
 ;;; Local Variables: ***

@@ -1,0 +1,15 @@
+[type]
+Lexer
+
+[grammar]
+lexer grammar M;
+A : B ;
+B : 'b' ;
+
+[input]
+b
+
+[output]
+[@0,0:0='b',<1>,1:0]
+[@1,1:0='<EOF>',<-1>,1:1]
+

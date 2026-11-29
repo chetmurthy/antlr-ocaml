@@ -356,6 +356,9 @@ let toString = function
   | NotSetTransition { set } ->
      Fmt.(str "~%s" (IntervalSet.toString set))
 
+  | PredicateTransition { ruleIndex ; predIndex } ->
+     Fmt.(str "pred_%d:%d" ruleIndex predIndex)
+
   | t -> Fmt.(failwithf "Edge.toString: unimplemented at %a" pp t)
 end
 
@@ -1183,13 +1186,13 @@ module Printer = struct
   let getANTLRCharLiteralForChar c =
     if c < _MIN_CHAR_VALUE || c > _MAX_CHAR_VALUE then
       "<INVALID>"
-    else if 0x00 <= c && c <= 0xff && Char.Ascii.is_print (Char.chr c) then
+    else if 0x00 <= c && c <= 0xff && (Char.Ascii.is_print (Char.chr c) || Char.Ascii.is_white (Char.chr c)) then
       Fmt.(str "'%s'"  (Char.escaped (Char.chr c)))
     else Fmt.(str "'%a'" Dump.uchar (Uchar.of_int c))      
 
   let getTokenDisplayName g c =
     let (interp, atn) = g in
-    if atn.grammarType = LEXER then
+    if atn.grammarType = LEXER && c >= _MIN_CHAR_VALUE && c <= _MAX_CHAR_VALUE then
       getANTLRCharLiteralForChar c
     else if c = Token._EOF then
       "EOF"

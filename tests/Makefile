@@ -110,6 +110,10 @@ DTEST_antlr4 = \
 
 DTEST = $(DTEST_antlr4) $(DTEST_LexerExec)
 
+DTEST_atn_construction = $(shell ls fixtures/custom-descriptors/atn-construction/*.txt)
+DTEST_bugs = $(shell ls fixtures/custom-descriptors/bug*/*.txt)
+
+
 DTEST := \
 	fixtures/descriptors/LexerExec/CharSet.txt \
 	fixtures/descriptors/ParserExec/Basic.txt \
@@ -122,6 +126,8 @@ DTEST := \
 	fixtures/custom-descriptors/antlr4/choice1.txt \
 	fixtures/custom-descriptors/antlr4/star1.txt \
 	fixtures/custom-descriptors/antlr4/star2.txt \
+	$(DTEST_bugs) \
+	$(DTEST_atn_construction) \
 
 
 DALL=$(DTEST_all) $(DTEST_custom)

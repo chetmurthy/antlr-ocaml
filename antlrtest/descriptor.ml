@@ -142,7 +142,7 @@ type t = {
   ; filename : string
   ; testname : string
   ; flags : flags_t
-  ; startRule : string option
+o  ; startRule : string option
   }
 
 let stanza_opt d name =
@@ -189,7 +189,7 @@ let _mk ~testname ~file stanzas =
        Fmt.(failwithf "%s: Descriptor.mk: no descriptor-type stanza" file) in
   let stanzas =
     List.map (fun ((n,(pl,(pos,txt))) as x) ->
-        if List.mem n ["input";"output";"errors";"grammar";"slaveGrammar"] then
+        if List.mem n ["input";"output";"errors";"grammar";"slaveGrammar";"start"] then
           (n,(pl,clean_triple_quotes (pos,txt)))
         else x) stanzas in
                            
