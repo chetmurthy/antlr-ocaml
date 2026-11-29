@@ -53,7 +53,7 @@ python-prepare:: gen-python/<lexerName>.py<\\>
 <endif>
 	$(NOVERBOSE) $(ATNUTIL) print-lexer-atn Lexer.interp > Lexer.printed-lexer-atn
 <if(parserStartRuleName)><\\>
-	$(NOVERBOSE) $(ATNUTIL) print-parser-atn Parser.interp <parserStartRuleName> > Parser.printed-atn
+	$(NOVERBOSE) $(ATNUTIL) print-parser-atn Parser.interp > Parser.printed-atn
 <endif>
 update-pertest::
 	$(NOVERBOSE) cp $(TESTBASEDIR)/* .
@@ -89,7 +89,7 @@ gen-python/<lexerName>.py: <grammarNames:{ n | gen-python/<n>.g4 }>
 	$(NOVERBOSE) (cd gen-python && $(ANTLR4) $(VISITOR) $(LIBARG) -Dlanguage=Python3 <grammarName>.g4)
 	$(NOVERBOSE) (cd gen-python && $(ANTLR4) $(VISITOR) $(LIBARG) -Dlanguage=Python3 -print-lexer-atn <grammarName>.g4 > <grammarName>.printed-lexer-atn.NEW && mv <grammarName>.printed-lexer-atn.NEW  <grammarName>.printed-lexer-atn )
 <if(parserStartRuleName)><\\>
-	$(NOVERBOSE) (cd gen-python && $(ANTLR4) $(VISITOR) $(LIBARG) -Dlanguage=Python3 -print-atn <parserStartRuleName> <grammarName>.g4 > <grammarName>.printed-atn.NEW && mv <grammarName>.printed-atn.NEW  <grammarName>.printed-atn )
+	$(NOVERBOSE) (cd gen-python && $(ANTLR4) $(VISITOR) $(LIBARG) -Dlanguage=Python3 -print-atn <grammarName>.g4 > <grammarName>.printed-atn.NEW && mv <grammarName>.printed-atn.NEW  <grammarName>.printed-atn )
 <endif><\\>
 	$(NOVERBOSE) (cd gen-python && $(ANTLR4) $(VISITOR) $(LIBARG) -Dlanguage=Python3 -atn <grammarName>.g4 )
 

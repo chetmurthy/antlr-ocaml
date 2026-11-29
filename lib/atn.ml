@@ -1135,6 +1135,9 @@ module Full = struct
       Some st -> st
     | None -> Fmt.(failwithf "mode_name_to_start_state: mode %s not found" mode_name)
 
+  let rule_names (interp, atn) =
+    Array.to_list interp.Raw.rule_names
+
   let rule_name_to_start_state (interp,atn) rule_name =
     let m = combine (Array.to_list interp.Raw.rule_names) (Array.to_list atn.ruleToStartState) in
     match List.assoc_opt rule_name m with
