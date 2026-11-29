@@ -9,9 +9,11 @@ actionFuns.cmx : \
     l_constants.cmx
 l.cmo : \
     lexerBase.cmo \
+    l_constants.cmo \
     actionFuns.cmo
 l.cmx : \
     lexerBase.cmx \
+    l_constants.cmx \
     actionFuns.cmx
 camlp5_adapter.cmo : \
     lexerBase.cmo \

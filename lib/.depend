@@ -6,8 +6,10 @@ util.cmo : \
 util.cmx : \
     range.cmx
 intervalSet.cmo : \
+    util.cmo \
     range.cmo
 intervalSet.cmx : \
+    util.cmx \
     range.cmx
 interp.cmo :
 interp.cmx :
