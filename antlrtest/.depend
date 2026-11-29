@@ -1,9 +1,5 @@
-stg.cmo descriptor.cmo stg.cmi descriptor.cmi stg.cmx descriptor.cmx: 
-stg.cmo :
-stg.cmx :
-descriptor.cmo : \
-    stg.cmo
-descriptor.cmx : \
-    stg.cmx
+descriptor.cmo descriptor.cmi descriptor.cmx: 
+descriptor.cmo :
+descriptor.cmx :
 mk_meta.cmo :
 mk_meta.cmx :
