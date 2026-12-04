@@ -350,7 +350,7 @@ let print_lexer_atn file =
   |> Array.iteri (fun i st ->
          let mode_name = List.nth raw.mode_names i in
          let txt = Printer.asString g st in
-         Fmt.(pf stdout "==== %s ====\n%s@." mode_name txt)
+         Fmt.(pf stdout "==== %s ====\n%s========@." mode_name txt)
        )
 
 let cmd =
@@ -376,7 +376,7 @@ let print_parser_atn_rule (raw, atn as g) entrypoint =
   let open Atn in
   let st = Full.rule_name_to_start_state (raw, atn) entrypoint in
   let txt = Printer.asString g st in
-  Fmt.(pf stdout "==== %s ====\n%s@." entrypoint txt)
+  Fmt.(pf stdout "==== %s ====\n%s========@." entrypoint txt)
 
 let print_parser_atn file =
   let open Atn in
