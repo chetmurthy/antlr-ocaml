@@ -130,7 +130,7 @@ module Make
 module Lex = Lex
 
 let mode2string n = 
-  List.nth (fst Lex.full_atn).Interp.Raw.mode_names n
+  Dynarray.get (fst Lex.full_atn).Interp.Raw.mode_names n
 
 let watch_mode0 ((s:string), (mode : string), (modeStack : string list)) = ()
 
@@ -145,8 +145,8 @@ let rename x =
 let names =
   let symbolic_names = (fst Lex.full_atn).Interp.Raw.token_symbolic_names in
   let literal_names = (fst Lex.full_atn).Interp.Raw.token_literal_names in
-  assert (Array.length symbolic_names = Array.length literal_names) ;
-  let names = Array.of_list (Std.combine (Array.to_list symbolic_names) (Array.to_list literal_names)) in
+  assert (Dynarray.length symbolic_names = Dynarray.length literal_names) ;
+  let names = Array.of_list (Std.combine (Dynarray.to_list symbolic_names) (Dynarray.to_list literal_names)) in
   Array.map rename names
 
 let pattern_of_token self : Plexing.pattern =

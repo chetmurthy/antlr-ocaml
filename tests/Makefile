@@ -134,7 +134,7 @@ DALL=$(DTEST_all) $(DTEST_custom)
 
 DTESTCMD=full -v
 
-%.DTEST: %.txt
+%.DTEST: %.txt replay_util.opt atn_util.opt st4_util.opt
 	$(MANAGETRIP) $(DTESTCMD) $<
 
 full-selected:: antlrtest_test.exe

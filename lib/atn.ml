@@ -1120,40 +1120,40 @@ let deser ?(verify=true) interp =
   let strm = Stream.of_list interp.Raw.atn in
   let atn = deser1 strm in
   if verify then verifyATN atn ;
-  if Array.length atn.modeToStartState <> List.length interp.mode_names then
+  if Array.length atn.modeToStartState <> Dynarray.length interp.mode_names then
     Fmt.(failwithf "Atn.deser: mode array lengths did not match (modeToStartState) %d <> (mode_names) %d"
-           (Array.length atn.modeToStartState) (List.length interp.mode_names)) ;
-  if Array.length atn.ruleToStartState <> Array.length interp.rule_names then
+           (Array.length atn.modeToStartState) (Dynarray.length interp.mode_names)) ;
+  if Array.length atn.ruleToStartState <> Dynarray.length interp.rule_names then
     Fmt.(failwithf "Atn.deser: rule array lengths did not match (ruleToStartState) %d <> (rule_names) %d"
-           (Array.length atn.ruleToStartState) (Array.length interp.rule_names)) ;
+           (Array.length atn.ruleToStartState) (Dynarray.length interp.rule_names)) ;
   atn
 
 module Full = struct
   type t = Interp.Raw.t * atn_t
 
   let mode_name_to_start_state (interp,atn) mode_name =
-    let m = combine interp.Raw.mode_names (Array.to_list atn.modeToStartState) in
+    let m = combine (Dynarray.to_list interp.Raw.mode_names) (Array.to_list atn.modeToStartState) in
     match List.assoc_opt mode_name m with
       Some st -> st
     | None -> Fmt.(failwithf "mode_name_to_start_state: mode %s not found" mode_name)
 
   let rule_names (interp, atn) =
-    Array.to_list interp.Raw.rule_names
+    Dynarray.to_list interp.Raw.rule_names
 
   let rule_name_to_start_state (interp,atn) rule_name =
-    let m = combine (Array.to_list interp.Raw.rule_names) (Array.to_list atn.ruleToStartState) in
+    let m = combine (Dynarray.to_list interp.Raw.rule_names) (Array.to_list atn.ruleToStartState) in
     match List.assoc_opt rule_name m with
       Some st -> st
     | None -> Fmt.(failwithf "rule_name_to_start_state: rule %s not found" rule_name)
 
   let token_type_to_literal_name (interp, atn) c =
-    if c >= 0 && c < Array.length interp.Raw.token_literal_names then
-      interp.token_literal_names.(c)
+    if c >= 0 && c < Dynarray.length interp.Raw.token_literal_names then
+      Dynarray.get interp.token_literal_names c
     else None
 
   let token_type_to_symbolic_name (interp, atn) c =
-    if c >= 0 && c < Array.length interp.Raw.token_symbolic_names then
-      interp.token_symbolic_names.(c)
+    if c >= 0 && c < Dynarray.length interp.Raw.token_symbolic_names then
+      Dynarray.get interp.token_symbolic_names c
     else None
 
 end
@@ -1166,7 +1166,7 @@ module Printer = struct
   let getRuleName (g : Full.t) ruleIndex =
     let open Raw in
     let (raw, _) = g in
-    raw.rule_names.(ruleIndex)
+    Dynarray.get raw.rule_names ruleIndex
 
   let getStateString g st =
     let n = State.int_of_id st.stateNumber in

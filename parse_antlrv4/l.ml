@@ -1,6 +1,6 @@
 
 let raw_atn = Antlr.Interp.Raw.{
-  token_literal_names = [|None; None; None;
+  token_literal_names = Dynarray.of_array [|None; None; None;
 None; Some "="; None; None; None; None; None; None; None; None; None; None;
 None; None; None; None; None; None; None; None; None; None; None; None; None;
 None; None; None; None; Some "["; None; None; None; Some "import";
@@ -11,7 +11,7 @@ Some ":"; Some "::"; Some ","; Some ";"; Some "("; Some ")"; Some "}";
 Some "->"; Some "<"; Some ">"; Some "?"; Some "*"; Some "+="; Some "+";
 Some "|"; Some "$"; Some ".."; Some "."; Some "@"; Some "#"; Some "~"; None;
 None; None; None; None|]
-; token_symbolic_names = [|None; Some "ACTION";
+; token_symbolic_names = Dynarray.of_array [|None; Some "ACTION";
 Some "ARG_ACTION"; Some "ARG_OR_CHARSET"; Some "ASSIGN";
 Some "LEXER_CHAR_SET"; Some "RULE_REF"; Some "SEMPRED";
 Some "STRING_LITERAL"; Some "TOKEN_REF"; Some "UNICODE_ESC";
@@ -32,7 +32,7 @@ Some "DOLLAR"; Some "RANGE"; Some "DOT"; Some "AT"; Some "POUND"; Some "NOT";
 Some "ID"; Some "END_ARGUMENT"; Some "UNTERMINATED_ARGUMENT";
 Some "ARGUMENT_CONTENT";
 Some "UNTERMINATED_CHAR_SET"|]
-; rule_names = [|"DOC_COMMENT";
+; rule_names = Dynarray.of_array [|"DOC_COMMENT";
 "BLOCK_COMMENT"; "LINE_COMMENT"; "INT"; "STRING_LITERAL";
 "UNTERMINATED_STRING_LITERAL"; "BEGIN_ARGUMENT"; "ACTION"; "NESTED_ACTION";
 "OPTIONS"; "TOKENS"; "CHANNELS"; "IMPORT"; "FRAGMENT"; "LEXER"; "PARSER";
@@ -47,10 +47,10 @@ Some "UNTERMINATED_CHAR_SET"|]
 "DoubleQuoteLiteral"; "TripleQuoteLiteral"; "BacktickQuoteLiteral";
 "NameChar";
 "NameStartChar"|]
-; channel_names = [Some "DEFAULT_TOKEN_CHANNEL";
+; channel_names = Dynarray.of_list [Some "DEFAULT_TOKEN_CHANNEL";
 Some "HIDDEN"; None; None; Some "OFF_CHANNEL";
 Some "COMMENT"]
-; mode_names = ["DEFAULT_MODE"; "Argument";
+; mode_names = Dynarray.of_list ["DEFAULT_MODE"; "Argument";
 "LexerCharSet"]
 ; atn = [4; 0; 75; 572; 6; -1; 6; -1; 6; -1; 2; 0; 7; 0; 2;
 1; 7; 1; 2; 2; 7; 2; 2; 3; 7; 3; 2; 4; 7; 4; 2; 5; 7; 5; 2; 6; 7; 6; 2; 7; 7;

@@ -10,7 +10,7 @@ module TestLexer(Lex : Exec.FULL_LEXER with type lexer_t = Exec.L.lexer_t) = str
 let type2string lexer n =
   let ty2name = (fst Lex.full_atn).Interp.Raw.token_symbolic_names in
   if n < 0 then Some "EOF"
-  else ty2name.(n)
+  else Dynarray.get ty2name n
 
 let _Token_named_type__str__ lexer (self : Exec.T.t) =
   let open Exec.T in

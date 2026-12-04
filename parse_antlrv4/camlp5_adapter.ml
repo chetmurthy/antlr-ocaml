@@ -22,14 +22,14 @@ let pattern_of_token self : Plexing.pattern =
   let open Antlr in
   let symbolic_names = L.raw_atn.Interp.Raw.token_symbolic_names in
   let literal_names = L.raw_atn.Interp.Raw.token_literal_names in
-  assert (Array.length symbolic_names = Array.length literal_names) ;
+  assert (Dynarray.length symbolic_names = Dynarray.length literal_names) ;
   match self.Exec.T.type_ with
     None -> assert false
   | Some (-1) -> ("EOI","")
   | Some n when n < 0 -> assert false
-  | Some n when n >= Array.length symbolic_names -> assert false
+  | Some n when n >= Dynarray.length symbolic_names -> assert false
   | Some n ->
-     match (symbolic_names.(n), literal_names.(n)) with
+     match (Dynarray.get symbolic_names n, Dynarray.get literal_names n) with
        (None, _) -> assert false
      | (Some _, Some txt) -> ("", txt)
      | (Some ty, None) ->

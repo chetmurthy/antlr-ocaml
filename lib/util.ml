@@ -431,3 +431,6 @@ let with_loc loc f x =
     f x
   with ex ->
     Ploc.raise loc ex
+
+let dynarray ?sep pp_elt pps x =
+  Fmt.array ?sep pp_elt pps (Dynarray.to_array x)

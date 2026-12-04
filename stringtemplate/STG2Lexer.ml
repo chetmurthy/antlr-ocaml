@@ -1,13 +1,13 @@
 
 let raw_atn = Antlr.Interp.Raw.{
-  token_literal_names = [|None; None; None;
+  token_literal_names = Dynarray.of_array [|None; None; None;
 None; None; None; None; Some "delimiters"; Some "import"; Some "default";
 Some "group"; None; None; None; None; None; None; None; None; None; None;
 None; None; None; Some "if"; Some "elseif"; Some "else"; Some "endif";
 Some "super"; Some "@end"; None; None; None; None; None; None; None; None;
 None; None; None; None; None; None; None; None; None; None;
 None|]
-; token_symbolic_names = [|None; Some "INSIDEMode";
+; token_symbolic_names = Dynarray.of_array [|None; Some "INSIDEMode";
 Some "OUTSIDEMode"; Some "GROUPMode"; Some "BIGSTRING";
 Some "BIGSTRING_NO_NL"; Some "TMPL_ASSIGN"; Some "DELIMITERS"; Some "IMPORT";
 Some "DEFAULT"; Some "GROUP"; Some "DOC_COMMENT"; Some "BLOCK_COMMENT";
@@ -19,7 +19,7 @@ Some "ELLIPSIS"; Some "DOT"; Some "COMMA"; Some "COLON"; Some "SEMI";
 Some "AND"; Some "OR"; Some "LPAREN"; Some "RPAREN"; Some "LBRACK";
 Some "RBRACK"; Some "EQUALS"; Some "BANG"; Some "SLASH"; Some "ID";
 Some "PIPE"|]
-; rule_names = [|"INSIDEMode"; "OUTSIDEMode"; "GROUPMode";
+; rule_names = Dynarray.of_array [|"INSIDEMode"; "OUTSIDEMode"; "GROUPMode";
 "Ws"; "Hws"; "Vws"; "DocComment"; "BlockComment"; "LineComment";
 "LineCommentExt"; "EscSeq"; "EscAny"; "UnicodeEsc"; "OctalEscape";
 "HexNumeral"; "OctalNumeral"; "DecimalNumeral"; "BinaryNumeral"; "HexDigits";
@@ -57,10 +57,10 @@ Some "PIPE"|]
 "LPAREN"; "RPAREN"; "LBRACK"; "RBRACK"; "EQUALS"; "BANG"; "SLASH"; "ID";
 "SUB_HORZ_WS"; "SUB_VERT_WS"; "SUB_ID"; "SUB_COMMA"; "PIPE"; "TmplComment";
 "LTmplMark"; "RTmplMark"|]
-; channel_names = [Some "DEFAULT_TOKEN_CHANNEL";
+; channel_names = Dynarray.of_list [Some "DEFAULT_TOKEN_CHANNEL";
 Some "HIDDEN"; None; None;
 Some "OFF_CHANNEL"]
-; mode_names = ["DEFAULT_MODE"; "Group"; "Outside";
+; mode_names = Dynarray.of_list ["DEFAULT_MODE"; "Group"; "Outside";
 "Inside"; "SubTemplate"]
 ; atn = [4; 0; 48; 1459; 6; -1; 6; -1; 6; -1; 6; -1;
 6; -1; 2; 0; 7; 0; 2; 1; 7; 1; 2; 2; 7; 2; 2; 3; 7; 3; 2; 4; 7; 4; 2; 5; 7;

@@ -33,19 +33,19 @@ let emit ~debug file =
     Fmt.(pf stdout
 {|
 let raw_atn = Antlr.Interp.Raw.{
-  token_literal_names = [|%a|]
-; token_symbolic_names = [|%a|]
-; rule_names = [|%a|]
-; channel_names = [%a]
-; mode_names = [%a]
+  token_literal_names = Dynarray.of_list [%a]
+; token_symbolic_names = Dynarray.of_list [%a]
+; rule_names = Dynarray.of_list [%a]
+; channel_names = Dynarray.of_list [%a]
+; mode_names = Dynarray.of_list [%a]
 ; atn = [%a]@ 
  }
  |}
-(array ~sep:semi (pp_option Dump.string)) raw_atn.Interp.Raw.token_literal_names
-(array ~sep:semi (pp_option Dump.string)) raw_atn.Interp.Raw.token_symbolic_names
-(array ~sep:semi Dump.string) raw_atn.Interp.Raw.rule_names
-(list ~sep:semi (pp_option Dump.string)) raw_atn.Interp.Raw.channel_names
-(list ~sep:semi Dump.string) raw_atn.Interp.Raw.mode_names
+(Util.dynarray ~sep:semi (pp_option Dump.string)) raw_atn.Interp.Raw.token_literal_names
+(Util.dynarray ~sep:semi (pp_option Dump.string)) raw_atn.Interp.Raw.token_symbolic_names
+(Util.dynarray ~sep:semi Dump.string) raw_atn.Interp.Raw.rule_names
+(Util.dynarray ~sep:semi (pp_option Dump.string)) raw_atn.Interp.Raw.channel_names
+(Util.dynarray ~sep:semi Dump.string) raw_atn.Interp.Raw.mode_names
 (list ~sep:semi int) raw_atn.Interp.Raw.atn) ;
          ()
 
@@ -88,14 +88,16 @@ let emit ~debug file =
   let open Interp.Raw in
   let channel_constants =
     raw_atn.channel_names
+    |> Dynarray.to_list
     |> List.filter Std.isSome
     |> List.mapi (fun i -> function (Some n) -> (n,i) | None -> assert false) in
   let mode_constants =
     raw_atn.mode_names
+    |> Dynarray.to_list
     |> List.mapi (fun i n -> (n,i)) in
   let token_constants =
     raw_atn.token_symbolic_names
-    |> Array.to_list
+    |> Dynarray.to_list
     |> List.mapi (fun i -> Option.map (fun n -> (n, i)))
     |> List.filter_map (fun x -> x) in
 
@@ -348,7 +350,7 @@ let print_lexer_atn file =
   let g = (raw, atn) in
   atn.modeToStartState
   |> Array.iteri (fun i st ->
-         let mode_name = List.nth raw.mode_names i in
+         let mode_name = Dynarray.get raw.mode_names i in
          let txt = Printer.asString g st in
          Fmt.(pf stdout "==== %s ====\n%s========@." mode_name txt)
        )
