@@ -434,3 +434,24 @@ let with_loc loc f x =
 
 let dynarray ?sep pp_elt pps x =
   Fmt.array ?sep pp_elt pps (Dynarray.to_array x)
+
+type 'a dynarray = 'a Dynarray.t
+let pp_dynarray pp_elt pps x = dynarray pp_elt pps x
+
+let dynarray_to_located_yojson conv1 x =
+  let open Pa_ppx_located_yojson.Runtime.Yojson in
+  array_to_located_yojson conv1 (Dynarray.to_array x)
+
+let dynarray_of_located_yojson conv1 x =
+  let open Pa_ppx_located_yojson.Runtime.Yojson in
+  let open Rresult in
+  (array_of_located_yojson "dynarray_of_located_yojson" conv1 x) >>| Dynarray.of_array
+
+let dynarray_to_yojson conv1 x =
+  let open Pa_ppx_runtime.Runtime.Yojson in
+  array_to_yojson conv1 (Dynarray.to_array x)
+let dynarray_of_yojson conv1 x =
+  let open Pa_ppx_runtime.Runtime.Yojson in
+  let open Rresult in
+  (array_of_yojson "dynarray_of_yojson" conv1 x) >>| Dynarray.of_array
+

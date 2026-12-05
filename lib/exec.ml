@@ -2409,7 +2409,7 @@ let _addDFAState self dfa cs =
             None -> failwith "LAS.addDFAState: ruleToTokenType was None!"
           | Some a -> a in
         let fc_st = Atn.State.get_state self.atn.Atn.states firstConfigWithRuleStopState.state in
-        DFASt.set_prediction proposed ruleToTokenType.(fc_st.ruleIndex)) ;
+        DFASt.set_prediction proposed (Dynarray.get ruleToTokenType fc_st.ruleIndex)) ;
     let dfa' = self.decisionToDFA.(self.cursor.LASC.mode) in
     assert (dfa.DFA.id = dfa'.DFA.id) ;
     let existing = DFA.states_get dfa proposed in
@@ -2532,7 +2532,7 @@ let _getEpsilonTarget self input config e configs
        let lexerActionExecutor =
          match self.atn.Atn.lexerActions with
            Some actions ->
-           LAE.append config_lexer_ext.lexerActionExecutor actions.(t.actionIndex)
+           LAE.append config_lexer_ext.lexerActionExecutor (Dynarray.get actions t.actionIndex)
          | None -> failwith "getEpsilonTarget: no lexerActions, but an ActionTransition"
        in
        c := Some (AC.init_LexerATNConfig self.atn (Some (Edge.target e)) None None None (Some config) (Some lexerActionExecutor))
@@ -2764,7 +2764,7 @@ let computeStartState self is p =
   rv
 
 let _matchATN self dfa is =
-  let startState = self.atn.Atn.modeToStartState.(self.cursor.LASC.mode) in
+  let startState = Dynarray.get self.atn.Atn.modeToStartState self.cursor.LASC.mode in
   let old_mode = self.cursor.LASC.mode in
   let s0_closure = computeStartState self is startState in
   let suppressEdge = s0_closure.ACS.hasSemanticContext in

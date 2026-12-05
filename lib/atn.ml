@@ -427,20 +427,21 @@ let isDecisionState = Types.isDecisionState
     
     st.epsilonOnlyTransitions <- List.for_all Edge.isEpsilon st.transitions
 
-  type states_t = STATES of t array
-[@@deriving yojson,located_yojson, show]
-  let nstates (STATES l) = Array.length l
-  let mk_states l = STATES (Array.of_list (List.mapi (fun i x -> mk (mk_id i) x) l))
+  type states_t = STATES of t Util.dynarray
+  [@@deriving yojson,located_yojson, show]
+
+  let nstates (STATES l) = Dynarray.length l
+  let mk_states l = STATES (Dynarray.of_list (List.mapi (fun i x -> mk (mk_id i) x) l))
   let get_state t i =
     match (t,i) with
-      (STATES t, Types.STID i) -> t.(i)
+      (STATES t, Types.STID i) -> Dynarray.get t i
 
-  let states_to_list (STATES t) = Array.to_list t
+  let states_to_list (STATES t) = Dynarray.to_list t
   let iter f (STATES t) =
-    Array.iter f t
+    Dynarray.iter f t
 
   let for_all f (STATES t) =
-    Array.for_all f t
+    Dynarray.for_all f t
 end
 
 module LexerAction = struct
@@ -558,13 +559,13 @@ type atn_t = {
     grammarType : atn_type_t
   ; maxTokenType : int
   ; states : State.states_t
-  ; ruleToStartState : state_id array
-  ; ruleToTokenType : int array option
-  ; ruleToStopState : state_id array
-  ; modeToStartState : state_id array
-  ; sets : IntervalSet.t array
-  ; decisionToState : state_id array
-  ; lexerActions : LexerAction.t array option
+  ; ruleToStartState : state_id Util.dynarray
+  ; ruleToTokenType : int Util.dynarray option
+  ; ruleToStopState : state_id Util.dynarray
+  ; modeToStartState : state_id Util.dynarray
+  ; sets : IntervalSet.t Util.dynarray
+  ; decisionToState : state_id Util.dynarray
+  ; lexerActions : LexerAction.t Util.dynarray option
   }
 [@@deriving yojson,located_yojson, show]
 
@@ -582,16 +583,16 @@ let dump pps atn =
                   State.dump state
            )
          )
-  ; Fmt.(pf pps {|#sets: %d@.|} (Array.length atn.sets))
+  ; Fmt.(pf pps {|#sets: %d@.|} (Dynarray.length atn.sets))
   ; atn.sets
-    |> Array.iteri
+    |> Dynarray.iteri
          (fun i s ->
-           Fmt.(pf pps {|Set %d: %a@.|} i IntervalSet.dump atn.sets.(i)))
+           Fmt.(pf pps {|Set %d: %a@.|} i IntervalSet.dump s))
   ; (match atn.lexerActions with
        None -> Fmt.(pf pps "No lexer actions")
      | Some x ->
-        Fmt.(pf pps {|#lexerActions: %d@.|} (Array.length x))
-       ; x |> Array.iteri
+        Fmt.(pf pps {|#lexerActions: %d@.|} (Dynarray.length x))
+       ; x |> Dynarray.iteri
                 (fun i a ->
                   Fmt.(pf pps {|LexerAction %d@.|} i)
                  ; LexerAction.dump pps a)
@@ -738,20 +739,20 @@ let readRules (grammarType, (states : State.states_t)) strm =
     match grammarType with
     | PARSER ->
        let ruleToStartState = plistn readSTID nrules strm in
-       (Array.of_list ruleToStartState, None)
+       (Dynarray.of_list ruleToStartState, None)
     | LEXER ->
        let pl = plistn (pa_pair readSTID readInt) nrules strm in
        let (ruleToStartState, ruleToTokenType) = split pl  in
-       (Array.of_list ruleToStartState, Some (Array.of_list ruleToTokenType))
+       (Dynarray.of_list ruleToStartState, Some (Dynarray.of_list ruleToTokenType))
   in
-  let ruleToStopState = Array.make nrules (State.mk_id 0) in
+  let ruleToStopState = Dynarray.make nrules (State.mk_id 0) in
     states
     |> State.iter
          (fun st ->
            match st.node with
              RuleStopState ->
-             ruleToStopState.(st.ruleIndex) <- st.stateNumber ;
-             (match (State.get_state states (ruleToStartState.(st.ruleIndex))) with
+             Dynarray.set ruleToStopState st.ruleIndex st.stateNumber ;
+             (match (State.get_state states (Dynarray.get ruleToStartState st.ruleIndex)) with
                 {node=RuleStartState n} ->
                  n.stopState <- Some st.stateNumber
               | st' ->
@@ -766,7 +767,7 @@ let readModes strm =
     Fmt.(pf stderr "readModes: pos=%d@." (Stream.count strm)) ;
   let nmodes = readInt strm in
   let modeToStartState = plistn readSTID nmodes strm in
-  Array.of_list modeToStartState
+  Dynarray.of_list modeToStartState
 
 let readSet strm =
   if !debug then
@@ -790,7 +791,7 @@ let readSets strm =
     Fmt.(pf stderr "readSets: pos=%d@." (Stream.count strm)) ;
   let m = readInt strm in
   let l = plistn readSet m strm in
-  Array.of_list l
+  Dynarray.of_list l
 
 
 let edgeFactory ~bp ty src trg arg1 arg2 arg3 sets : Edge.t option =
@@ -811,8 +812,8 @@ let edgeFactory ~bp ty src trg arg1 arg2 arg3 sets : Edge.t option =
            Edge.mkAtomTransition ~target ~label:Token._EOF ()
          else Edge.mkAtomTransition ~target ~label:arg1 ()
   | 6 -> Edge.mkActionTransition ~target ~ruleIndex:arg1 ~actionIndex:arg2 ~isCtxDependent:(arg3 <> 0) ()
-  | 7 ->  Edge.mkSetTransition ~target ~set:sets.(arg1) ()
-  | 8 -> Edge.mkNotSetTransition ~target ~set:sets.(arg1) ()
+  | 7 ->  Edge.mkSetTransition ~target ~set:(Dynarray.get sets arg1) ()
+  | 8 -> Edge.mkNotSetTransition ~target ~set:(Dynarray.get sets arg1) ()
   | 9 -> Edge.mkWildcardTransition ~target ()
   | 10 ->  Edge.mkPrecedencePredicateTransition ~target ~precedence:arg1 ()
   )
@@ -842,7 +843,7 @@ let readEdges (states,ruleToStartState,ruleToStopState) sets strm =
                  (Edge.RuleTransition rt) as e ->
                   let outermostPrecedenceReturn = -1 in
                   let outermostPrecedenceReturn =
-                    if (match (State.get_state states ruleToStartState.((State.get_state states (Edge.target e)).ruleIndex)) with
+                    if (match (State.get_state states (Dynarray.get ruleToStartState (State.get_state states (Edge.target e)).ruleIndex)) with
                           {node=RuleStartState n} -> n.isPrecedenceRule
                         | st' -> Fmt.(failwithf "readeEdges: state should have been RuleStartState, was@ %a@."
                                         State.pp st')) &&
@@ -850,7 +851,7 @@ let readEdges (states,ruleToStartState,ruleToStopState) sets strm =
                       (State.get_state states (Edge.target e)).ruleIndex
                     else outermostPrecedenceReturn in
                   let trans = Edge.mkEpsilonTransition ~target:rt.followState ~outermostPrecedenceReturn () in
-                  State.addTransition (State.get_state states ruleToStopState.((State.get_state states (Edge.target e)).ruleIndex)) trans
+                  State.addTransition (State.get_state states (Dynarray.get ruleToStopState (State.get_state states (Edge.target e)).ruleIndex)) trans
 
                | _ -> ()
               )
@@ -920,9 +921,9 @@ let readEdges (states,ruleToStartState,ruleToStopState) sets strm =
 let readDecisions states strm =
   let ndecisions = readInt strm in
   let l = plistn readSTID ndecisions strm in
-  let decisionToState = Array.of_list l in
+  let decisionToState = Dynarray.of_list l in
   decisionToState
-  |> Array.iteri
+  |> Dynarray.iteri
        (fun i stid ->
          let st = State.get_state states stid in
          match st.node with
@@ -966,7 +967,7 @@ let readLexerActions grammarType strm =
                 lexerActionFactory actionType data1 data2 in
     let count = readInt strm in
     let l = plistn read1 count strm in
-    Some (Array.of_list l)
+    Some (Dynarray.of_list l)
   else None
 
 let markPrecedenceDecisions (states,ruleToStartState) =
@@ -975,7 +976,7 @@ let markPrecedenceDecisions (states,ruleToStartState) =
        (fun state ->
          match state.node with
            StarLoopEntryState n ->
-            if (match (State.get_state states ruleToStartState.(state.ruleIndex)) with
+            if (match (State.get_state states (Dynarray.get ruleToStartState state.ruleIndex)) with
                   {node=RuleStartState n} -> n.isPrecedenceRule
                 | st' -> Fmt.(failwithf "markPrecedenceDecisions: state should be RuleStartState but is@ %a@."
                               State.pp st')) then
@@ -984,7 +985,7 @@ let markPrecedenceDecisions (states,ruleToStartState) =
               (match maybeLoopEndState.node with
                  LoopEndState _ when maybeLoopEndState.epsilonOnlyTransitions ->
                   (match (State.get_state states (Edge.target (List.hd maybeLoopEndState.transitions))).node with
-                     RuleStopState _ ->
+                     RuleStopState ->
                       n.isPrecedenceDecision <- Some true
                    | _ -> ())
                | _ -> ())
@@ -1120,19 +1121,19 @@ let deser ?(verify=true) interp =
   let strm = Stream.of_list interp.Raw.atn in
   let atn = deser1 strm in
   if verify then verifyATN atn ;
-  if Array.length atn.modeToStartState <> Dynarray.length interp.mode_names then
+  if Dynarray.length atn.modeToStartState <> Dynarray.length interp.mode_names then
     Fmt.(failwithf "Atn.deser: mode array lengths did not match (modeToStartState) %d <> (mode_names) %d"
-           (Array.length atn.modeToStartState) (Dynarray.length interp.mode_names)) ;
-  if Array.length atn.ruleToStartState <> Dynarray.length interp.rule_names then
+           (Dynarray.length atn.modeToStartState) (Dynarray.length interp.mode_names)) ;
+  if Dynarray.length atn.ruleToStartState <> Dynarray.length interp.rule_names then
     Fmt.(failwithf "Atn.deser: rule array lengths did not match (ruleToStartState) %d <> (rule_names) %d"
-           (Array.length atn.ruleToStartState) (Dynarray.length interp.rule_names)) ;
+           (Dynarray.length atn.ruleToStartState) (Dynarray.length interp.rule_names)) ;
   atn
 
 module Full = struct
   type t = Interp.Raw.t * atn_t
 
   let mode_name_to_start_state (interp,atn) mode_name =
-    let m = combine (Dynarray.to_list interp.Raw.mode_names) (Array.to_list atn.modeToStartState) in
+    let m = combine (Dynarray.to_list interp.Raw.mode_names) (Dynarray.to_list atn.modeToStartState) in
     match List.assoc_opt mode_name m with
       Some st -> st
     | None -> Fmt.(failwithf "mode_name_to_start_state: mode %s not found" mode_name)
@@ -1141,7 +1142,7 @@ module Full = struct
     Dynarray.to_list interp.Raw.rule_names
 
   let rule_name_to_start_state (interp,atn) rule_name =
-    let m = combine (Dynarray.to_list interp.Raw.rule_names) (Array.to_list atn.ruleToStartState) in
+    let m = combine (Dynarray.to_list interp.Raw.rule_names) (Dynarray.to_list atn.ruleToStartState) in
     match List.assoc_opt rule_name m with
       Some st -> st
     | None -> Fmt.(failwithf "rule_name_to_start_state: rule %s not found" rule_name)

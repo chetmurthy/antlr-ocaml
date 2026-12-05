@@ -349,7 +349,7 @@ let print_lexer_atn file =
   let atn = Atn.deser ~verify:false raw in
   let g = (raw, atn) in
   atn.modeToStartState
-  |> Array.iteri (fun i st ->
+  |> Dynarray.iteri (fun i st ->
          let mode_name = Dynarray.get raw.mode_names i in
          let txt = Printer.asString g st in
          Fmt.(pf stdout "==== %s ====\n%s========@." mode_name txt)
