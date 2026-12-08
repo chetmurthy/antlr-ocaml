@@ -427,20 +427,20 @@ let isDecisionState = Types.isDecisionState
     
     st.epsilonOnlyTransitions <- List.for_all Edge.isEpsilon st.transitions
 
-  type states_t = STATES of t Util.dynarray
+  type states_t = t Util.dynarray
   [@@deriving yojson,located_yojson, show]
 
-  let nstates (STATES l) = Dynarray.length l
-  let mk_states l = STATES (Dynarray.of_list (List.mapi (fun i x -> mk (mk_id i) x) l))
+  let nstates l = Dynarray.length l
+  let mk_states l = Dynarray.of_list (List.mapi (fun i x -> mk (mk_id i) x) l)
   let get_state t i =
     match (t,i) with
-      (STATES t, Types.STID i) -> Dynarray.get t i
+      (t, Types.STID i) -> Dynarray.get t i
 
-  let states_to_list (STATES t) = Dynarray.to_list t
-  let iter f (STATES t) =
+  let states_to_list t = Dynarray.to_list t
+  let iter f t =
     Dynarray.iter f t
 
-  let for_all f (STATES t) =
+  let for_all f t =
     Dynarray.for_all f t
 end
 
@@ -579,7 +579,7 @@ let dump pps atn =
     |> State.iter
          (fun state ->
            Fmt.(pf pps {|State %a@.%a@.|}
-                  dump_state_id state.stateNumber
+                  dump_state_id state.State.stateNumber
                   State.dump state
            )
          )
@@ -598,6 +598,8 @@ let dump pps atn =
                  ; LexerAction.dump pps a)
     )
 
+module Deser = struct
+  open State
 let check_version = parser
   [< 'n >] ->
     if n <> _SERIALIZED_VERSION then
@@ -731,7 +733,6 @@ let readStates strm =
 let readRules (grammarType, (states : State.states_t)) strm =
   if !debug then
     Fmt.(pf stderr "readRules: pos=%d@." (Stream.count strm)) ;
-  let open State in
   let nrules = readInt strm in
   if !debug then
     Fmt.(pf stderr "readRules: nrules=%d@." nrules) ;
@@ -1128,6 +1129,8 @@ let deser ?(verify=true) interp =
     Fmt.(failwithf "Atn.deser: rule array lengths did not match (ruleToStartState) %d <> (rule_names) %d"
            (Dynarray.length atn.ruleToStartState) (Dynarray.length interp.rule_names)) ;
   atn
+
+end
 
 module Full = struct
   type t = Interp.Raw.t * atn_t

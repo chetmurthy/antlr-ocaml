@@ -398,7 +398,7 @@ let read_atn ~grammarType ?raw ?file () =
        (raw, file) in
   let atn = 
     raw
-    |> Atn.deser ~verify:true in
+    |> Atn.Deser.deser ~verify:true in
   if atn.Atn.grammarType <> grammarType then
     Fmt.(failwithf "%s: ATN was supposed to be %a but was %a@."
            file Atn.pp_atn_type_t atn.Atn.grammarType Atn.pp_atn_type_t grammarType) ;

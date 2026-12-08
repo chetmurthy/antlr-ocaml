@@ -187,7 +187,7 @@ let debug =
 end
 
 module Dump = struct
-
+open State
 let check_rule_separation atn =
   let state2rule = MHM.mk 23 in
   atn.states
@@ -219,7 +219,7 @@ let dump ~json ~debug ~disable_verify ~check_rule_separation:check file =
     |>  Bos.OS.File.read
     |> Result.get_ok
     |> Antlr.Interp_syntax.read_raw
-    |> Antlr.Atn.deser ~verify:(not disable_verify) in
+    |> Antlr.Atn.Deser.deser ~verify:(not disable_verify) in
   if json then
     Fmt.(pf stdout "%a@." (Yojson.Safe.pretty_print ~std:true) (Yojson.Safe.sort (Antlr.Atn.to_yojson atn)))
   else
@@ -271,7 +271,7 @@ let graph ~xdot ~with_rule_index ~ruleIndex file =
     |>  Bos.OS.File.read
     |> Result.get_ok
     |> Interp_syntax.read_raw
-    |> Atn.deser ~verify:false in
+    |> Atn.Deser.deser ~verify:false in
 
   let states =
     atn.states
@@ -346,7 +346,7 @@ let print_lexer_atn file =
     |>  Bos.OS.File.read
     |> Result.get_ok
     |> Interp_syntax.read_raw in
-  let atn = Atn.deser ~verify:false raw in
+  let atn = Atn.Deser.deser ~verify:false raw in
   let g = (raw, atn) in
   atn.modeToStartState
   |> Dynarray.iteri (fun i st ->
@@ -388,7 +388,7 @@ let print_parser_atn file =
     |>  Bos.OS.File.read
     |> Result.get_ok
     |> Interp_syntax.read_raw in
-  let atn = Atn.deser ~verify:false raw in
+  let atn = Atn.Deser.deser ~verify:false raw in
   let g = (raw, atn) in
   let l = List.stable_sort Stdlib.compare (Full.rule_names g) in
   l |> List.iter (fun entrypoint ->

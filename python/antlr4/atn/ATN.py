@@ -136,7 +136,7 @@ class ATN(object):
         d = {
             'grammarType' : [ self.grammarType.asdict() ],
             'maxTokenType' : self.maxTokenType,
-            'states'  : ["STATES", [state.asdict() for state in self.states]],
+            'states'  : [state.asdict() for state in self.states],
             'decisionToState' : [d.stateNumber for d in self.decisionToState],
             'lexerActions' : None if self.lexerActions is None else [x.asdict() for x in self.lexerActions],
             'modeToStartState': [x.stateNumber for x in self.modeToStartState],
